@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050505">
+  <title>для тебя</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: #050505;
+      color: #fff;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block
+    }
+
+    h1 {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: calc(env(safe-area-inset-top, 0px) + 7vh);
+      text-align: center;
+      font-size: clamp(20px, 6vw, 30px);
+      font-weight: 400;
+      z-index: 2;
+      white-space: pre
+    }
+
+    .cur {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: #fff;
+      vertical-align: -.18em;
+      margin-left: 3px;
+      animation: blink 1s steps(1) infinite
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0
+      }
+    }
+
+    #hint {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      padding: 8px 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, .1);
+      border: 1px solid rgba(255, 255, 255, .14);
+      font-size: 12px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .5s
+    }
+
+    #hint.on {
+      opacity: .85
+    }
+
+    #term {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: min(100%, 640px);
+      height: clamp(150px, 27vh, 260px);
+      background: #12131a;
+      border: 1px solid #2a2b35;
+      border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    .bar {
+      position: relative;
+      flex: none;
+      height: 38px;
+      border-bottom: 1px solid #252630;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #a9abb8
+    }
+
+    .dots {
+      position: absolute;
+      left: 13px;
+      display: flex;
+      gap: 7px
+    }
+
+    .dots i {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ff5f57
+    }
+
+    .dots i:nth-child(2) {
+      background: #febc2e
+    }
+
+    .dots i:nth-child(3) {
+      background: #28c840
+    }
+
+    #code {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      font-size: clamp(10px, 2.9vw, 13px);
+      line-height: 1.65;
+      padding-bottom: 4px
+    }
+
+    .ln {
+      display: flex;
+      flex: none;
+      white-space: pre;
+      color: #e4e5ee
+    }
+
+    .ln b {
+      flex: none;
+      width: 3.4em;
+      text-align: right;
+      padding-right: 1em;
+      font-weight: 400;
+      color: #565868
+    }
+
+    .ln:last-child {
+      background: #1c1d27
+    }
+
+    .k {
+      color: #ff6b8b
+    }
+
+    .f {
+      color: #82aaff
+    }
+
+    .n {
+      color: #f7b267
+    }
+
+    .s {
+      color: #a5d6a7
+    }
+
+    .c {
+      color: #6b6e80
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="cv"></canvas>
+  <h1><span id="title"></span><span class="cur"></span></h1>
+  <div id="hint">Коснись экрана, чтобы включить музыку ♪</div>
+  <div id="term">
+    <div class="bar"><span class="dots"><i></i><i></i><i></i></span>bloom.py — main()</div>
+    <div id="code"></div>
+  </div>
+  <audio id="music" src="music.mp3" loop preload="auto" playsinline></audio>
+
+  <script>
+    "use strict";
+    /* ---------- заголовок ---------- */
+    const titleEl = document.getElementById('title'), phrase = 'для тебя:';
+    let ti = 0;
+    (function type() {titleEl.textContent = phrase.slice(0, ++ti); if (ti < phrase.length) setTimeout(type, 140)})();
+
+    /* ---------- музыка ---------- */
+    const music = document.getElementById('music'), hint = document.getElementById('hint');
+    function play() {const p = music.play(); if (p) p.catch(() => hint.classList.add('on'))}
+    music.addEventListener('playing', () => {
+      hint.classList.remove('on');
+      ['touchend', 'pointerup', 'click'].forEach(e => document.removeEventListener(e, play))
+    });
+    ['touchend', 'pointerup', 'click'].forEach(e => document.addEventListener(e, play));
+    play();
+
+    /* ---------- роза ---------- */
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    const TEXT = 'для*тебя*:', LEN = 9, SHADES = 32, NU = 20, NV = 18;
+    // слои от внешнего к внутреннему: число лепестков, длина, углы раскрытия у основания и у кончика
+    const LAYERS = [[5, 1.24, 1.34, 1.85], [5, 1.12, 1.13, 1.68], [5, .98, .94, 1.38], [5, .84, .74, 1], [5, .7, .55, .55], [4, .56, .4, .05], [3, .43, .24, -.5]];
+    let W, H, dpr, cw, ch, cols, rows, zbuf, ibuf, atlas, aw, ah, scale, cx, cy, idbuf, pid = 0, bx0, by0, by1;
+
+    function color(t) {
+      const s = [[0, [55, 4, 14]], [.25, [120, 8, 40]], [.52, [230, 25, 86]], [.68, [240, 95, 145]], [.88, [255, 255, 255]], [1, [255, 255, 255]]];
+      let i = 1; while (t > s[i][0]) i++;
+      const a = s[i - 1], b = s[i], k = (t - a[0]) / (b[0] - a[0]);
+      return 'rgb(' + a[1].map((v, j) => Math.round(v + (b[1][j] - v) * k)).join() + ')';
+    }
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      cw = Math.max(4.2, Math.min(7, Math.min(W, H * .55) / 80)); ch = cw * 1.08;
+      cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
+      zbuf = new Float32Array(cols * rows); ibuf = new Float32Array(cols * rows); idbuf = new Int16Array(cols * rows);
+      // атлас заранее нарисованных символов всех оттенков
+      atlas = document.createElement('canvas');
+      aw = Math.ceil(cw * dpr); ah = Math.ceil(ch * dpr);
+      atlas.width = aw * TEXT.length; atlas.height = ah * SHADES;
+      const a = atlas.getContext('2d');
+      a.font = 'bold ' + (cw * 1.48 * dpr) + 'px ui-monospace,Menlo,Consolas,monospace';
+      a.textAlign = 'center'; a.textBaseline = 'middle';
+      for (let s = 0; s < SHADES; s++) {
+        const col = color(s / (SHADES - 1));
+        for (let c = 0; c < TEXT.length; c++) {
+          a.fillStyle = col;
+          a.globalAlpha = .05; a.fillRect(c * aw, s * ah, aw, ah);   // мягкое свечение под символом
+          a.globalAlpha = 1; a.fillText(TEXT[c], (c + .5) * aw, (s + .5) * ah, aw);
+        }
+      }
+      fit();
+    }
+    function fit() {
+      const h1 = document.querySelector('h1');
+      const top = h1.offsetTop + h1.offsetHeight + 16;
+      const bottom = document.getElementById('term').offsetTop - 14;
+      bx0 = 0; by0 = 1e9; by1 = -1e9; scale = 0; cx = cy = 0;
+      for (const o of [0, .5, 1]) for (let q = 0; q < 8; q++)
+        for (let l = 0; l < LAYERS.length; l++)for (let j = 0; j < LAYERS[l][0]; j++)petal(l, j, o, q * Math.PI / 4);
+      scale = Math.min(W * .47 / bx0, (bottom - top) / (by1 - by0));
+      cx = W / 2; cy = (top + bottom) / 2 + scale * (by1 + by0) / 2;
+    }
+
+
+    const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, ease = x => x * x * x * (x * (x * 6 - 15) + 10), lerp = (a, b, t) => a + (b - a) * t;
+    const N = (NU + 1) * (NV + 1), P = new Float32Array(N * 3), S = new Float32Array(N * 3), I = new Float32Array(N);
+    const TILT = .98, ct = Math.cos(TILT), st = Math.sin(TILT);
+    const L = [-.72, .42, .55].map(v => v / Math.hypot(.72, .42, .55));
+
+    // строит один лепесток: l = слой, j = номер в слое, o = степень раскрытия
+    function petal(l, j, o, spin) {
+      const [count, openLen, open0, open1] = LAYERS[l], k = 1 - l / (LAYERS.length - 1);
+      const phi = j * 2 * Math.PI / count + l * .93 + spin;
+      const len = lerp(lerp(.62, 1.02, k), openLen, o);
+      const a0 = lerp(1.28, open0, o), a1 = lerp(-.85, open1, o);
+      const fat = lerp(.75, 1.05, k);
+      const spread = Math.PI / count * lerp(1.7, 1.16, o);
+      for (let iv = 0; iv <= NV; iv++) {
+        const v = iv / NV * 2 - 1, v2 = v * v;
+        const own = len * (1 - .17 * v2 * v2 - .055 * Math.exp(-v2 * 40) + .018 * Math.sin(v * 11 + j * 3 + l) * o);              // скруглённый край
+        let r = .03, y = (1 - k) * .16 - .3 + j * .006;
+        for (let iu = 0; iu <= NU; iu++) {
+          const u = iu / NU;
+          if (iu) {const um = u - .5 / NU, lip = Math.max(0, um - .78) / .22, a = a0 + (a1 - a0) * um * um + .7 * lip * lip * o * k; r += Math.sin(a) * own / NU * fat; y += Math.cos(a) * own / NU}
+          const d = (u - .65) / .38;
+          const w = u < .65 ? .2 + .8 * Math.pow(Math.sin(u / .65 * Math.PI / 2), .8) : Math.sqrt(Math.max(.16, 1 - d * d));
+          const th = phi + v * spread * w;
+          const ruffle = Math.sin(v * 4 + j * 2.1 + l) * .04 * u * u * o * k;
+          const rr = Math.max(.02, r + v2 * v2 * .06 * u * o * k);
+          const yy = y + v2 * .16 * u * (1 - .4 * u) + ruffle;    // чашевидный изгиб
+          const x = Math.cos(th) * rr, z = Math.sin(th) * rr;
+          // наклон к зрителю
+          const n = (iu * (NV + 1) + iv) * 3;
+          P[n] = x; P[n + 1] = yy * ct - z * st; P[n + 2] = yy * st + z * ct;
+        }
+      }
+      for (let iu = 0; iu <= NU; iu++)for (let iv = 0; iv <= NV; iv++) {
+        const id = iu * (NV + 1) + iv, n = id * 3;
+        const a = ((iu < NU ? iu + 1 : iu) * (NV + 1) + iv) * 3, b = ((iu ? iu - 1 : iu) * (NV + 1) + iv) * 3;
+        const c = (iu * (NV + 1) + (iv < NV ? iv + 1 : iv)) * 3, d = (iu * (NV + 1) + (iv ? iv - 1 : iv)) * 3;
+        const ux = P[a] - P[b], uy = P[a + 1] - P[b + 1], uz = P[a + 2] - P[b + 2];
+        const vx = P[c] - P[d], vy = P[c + 1] - P[d + 1], vz = P[c + 2] - P[d + 2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const m = (Math.hypot(nx, ny, nz) || 1) * (nz < 0 ? -1 : 1);
+        nx /= m; ny /= m; nz /= m;
+        const u = iu / NU, v = Math.abs(iv / NV * 2 - 1);
+        const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+        const sv = iv / NV * 2 - 1;
+        const vein = 1 + (.11 * Math.cos(sv * 16 + Math.sin(u * 5 + pid) * 1.2) - (Math.abs(sv) < .07 ? .12 : 0)) * (1 - .5 * u);
+        const depth = (.2 + .8 * Math.pow(u, .9)) * (.55 + .45 * k);            // тень в глубине бутона
+        const rim = iu >= NU - 1 ? .34 : (v > .85 && u > .35 ? .2 : 0);   // светлые кромки
+        I[id] = clamp(depth * vein * (.3 + .6 * diff + .3 * Math.pow(diff, 5)) + rim * (.2 + .8 * diff));
+        const persp = 3.6 / (3.6 - P[n + 2]), sx = P[n] * persp, sy = P[n + 1] * persp;
+        bx0 = Math.max(bx0, Math.abs(sx)); by0 = Math.min(by0, sy); by1 = Math.max(by1, sy);
+        S[n] = (cx + P[n] * scale * persp) / cw;
+        S[n + 1] = (cy - P[n + 1] * scale * persp) / ch;
+        S[n + 2] = P[n + 2];
+      }
+      for (let iu = 0; iu < NU; iu++)for (let iv = 0; iv < NV; iv++) {
+        const a = iu * (NV + 1) + iv, b = a + NV + 1;
+        tri(a, b, a + 1); tri(a + 1, b, b + 1);
+      }
+    }
+    // растеризация в сетку символов с z-буфером
+    function tri(a, b, c) {
+      const ax = S[a * 3], ay = S[a * 3 + 1], bx = S[b * 3], by = S[b * 3 + 1], qx = S[c * 3], qy = S[c * 3 + 1];
+      const area = (bx - ax) * (qy - ay) - (qx - ax) * (by - ay);
+      if (Math.abs(area) < 1e-6) return;
+      const x0 = Math.max(0, Math.floor(Math.min(ax, bx, qx))), x1 = Math.min(cols - 1, Math.ceil(Math.max(ax, bx, qx)));
+      const y0 = Math.max(0, Math.floor(Math.min(ay, by, qy))), y1 = Math.min(rows - 1, Math.ceil(Math.max(ay, by, qy)));
+      for (let y = y0; y <= y1; y++)for (let x = x0; x <= x1; x++) {
+        const px = x + .5, py = y + .5;
+        const w1 = ((px - ax) * (qy - ay) - (qx - ax) * (py - ay)) / area;
+        const w2 = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / area;
+        const w0 = 1 - w1 - w2;
+        if (w0 < -.02 || w1 < -.02 || w2 < -.02) continue;
+        const z = w0 * S[a * 3 + 2] + w1 * S[b * 3 + 2] + w2 * S[c * 3 + 2], n = y * cols + x;
+        if (z > zbuf[n]) {zbuf[n] = z; idbuf[n] = pid; ibuf[n] = w0 * I[a] + w1 * I[b] + w2 * I[c]}
+      }
+    }
+    addEventListener('resize', resize); resize();
+    let start = null;
+    function edge(x, y, n) {
+      let shadow = 1, rim = 0;
+      for (let d = 1; d <= 2; d++) {
+        const near = [x >= d ? n - d : -1, x < cols - d ? n + d : -1, y >= d ? n - d * cols : -1, y < rows - d ? n + d * cols : -1];
+        for (const m of near) {
+          if (m < 0) continue;
+          const empty = zbuf[m] < -1e8;
+          if (!empty && idbuf[m] === idbuf[n]) continue;
+          if (!empty && zbuf[m] > zbuf[n] + .015) shadow = Math.min(shadow, d === 1 ? .18 : .55);
+          else if (d === 1 && (empty || zbuf[m] < zbuf[n] - .015)) rim = .3;
+        }
+      }
+      const v = clamp((ibuf[n] - .5) * 1.2 + .5);   // больше контраста
+      return shadow < 1 ? v * shadow : Math.min(1, v + rim);
+    }
+    function frame(now) {
+      if (start === null) start = now;
+      const t = (now - start) / 1000;
+      zbuf.fill(-1e9); pid = 0;
+      for (let l = 0; l < LAYERS.length; l++) {
+        // внешние слои раскрываются первыми, за ними внутренние
+        const o = ease(clamp((t - .3 - l * .34) / 2.6));
+        for (let j = 0; j < LAYERS[l][0]; j++) {pid++; petal(l, j, o, .95 + t * .3)}
+      }
+      ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const dw = cw * dpr, dh = ch * dpr;
+      for (let y = 0; y < rows; y++)for (let x = 0; x < cols; x++) {
+        const n = y * cols + x;
+        if (zbuf[n] < -1e8) continue;
+        const val = edge(x, y, n);
+        const s = Math.round(val * (SHADES - 1));
+        let g = (x + y * 4) % LEN;
+        if (TEXT[g] === '*' && val < .6) g = LEN;      // в тени вместо * стоит :
+        ctx.drawImage(atlas, g * aw, s * ah, aw, ah, x * dw, y * dh, aw, ah);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    /* ---------- печатающийся код ---------- */
+    const SRC = `import math
+
+GLYPHS = "для тебя•"
+
+def petal_sdf(u, v, layer, bloom):
+    phi = layer * 2.39996   # golden angle
+    tilt = lerp(1.25, 0.30, bloom)
+    length = 0.55 + 0.63 * layer
+    a = tilt + curl(layer, bloom) * u * u
+    width = length * math.sin(math.pi * u) ** 0.75
+    return rotate(phi, along(u * length, a), v * width)
+
+def shade(normal, light=(-0.45, 0.65, 0.60)):
+    diffuse = max(0.0, dot(normal, light))
+    spec = diffuse ** 6
+    return clamp(0.16 + 0.66 * diffuse + 0.25 * spec)
+
+def render_ascii(t):
+    zbuf, screen = {}, {}
+    for layer in range(30):
+        bloom = ease((t - delay(layer)) / 2.5)
+        for u, v in surface(layer):
+            x, y, z = project(petal_sdf(u, v, layer, bloom), t)
+            if z > zbuf.get((x, y), -1e9):
+                zbuf[x, y] = z
+                screen[x, y] = shade(normal(u, v))
+    return draw(screen, GLYPHS)
+
+def main():
+    for t in frames():
+        render_ascii(t)  # для тебя
+`.trimEnd().split('\n');
+    const codeEl = document.getElementById('code');
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const hl = s => s.replace(/(#.*)|("[^"]*"?)|\b(def|import|for|in|if|return)\b|\b(\d+(?:\.\d+)?(?:e\d+)?)\b|([A-Za-z_]\w*)(?=\()|([<>&])/g,
+      (m, c, q, k, n, f, x) => x ? esc(x) : '<span class="' + (c ? 'c' : q ? 's' : k ? 'k' : n ? 'n' : 'f') + '">' + esc(m) + '</span>');
+    let li = 0, pos = 0, num = 0, line;
+    function newLine() {
+      line = document.createElement('div'); line.className = 'ln';
+      line.innerHTML = '<b>' + (++num) + '</b><span></span>';
+      codeEl.appendChild(line);
+      if (codeEl.children.length > 16) codeEl.firstChild.remove();
+      // горизонтальная позиция новой строки начинается с нуля
+    }
+    function typeCode() {
+      const src = SRC[li];
+      pos++;
+      while (src[pos - 1] === ' ' && src[pos] === ' ') pos++;
+      const span = line.lastChild;
+      span.innerHTML = hl(src.slice(0, pos));
+      // длинная строка прокручивается за курсором
+      const over = span.offsetWidth + line.firstChild.offsetWidth - codeEl.clientWidth + 8;
+      span.style.marginLeft = over > 0 ? -over + 'px' : '0';
+      span.style.clipPath = over > 0 ? 'inset(0 0 0 ' + over + 'px)' : 'none';
+      if (pos >= src.length) {
+        span.style.marginLeft = '0'; span.style.clipPath = 'none';
+        li = (li + 1) % SRC.length; pos = 0;
+        if (!li) num = 0;
+        setTimeout(() => {newLine(); typeCode()}, 180);
+      } else setTimeout(typeCode, 22 + Math.random() * 30);
+    }
+    newLine(); typeCode();
+  </script>
+</body>
+
+</html>
